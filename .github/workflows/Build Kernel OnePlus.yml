@@ -1,4 +1,4 @@
-name: Build All OnePlus Kernels
+﻿name: Build All OnePlus Kernels
 on:
   workflow_dispatch:
     inputs:
@@ -1587,7 +1587,7 @@ jobs:
           APK_NAME="SukiSU_Nova_v3.0.1_35204-arm64-v8a-release.apk"
           rm -f ./AnyKernel3/*.apk
           curl -k -fL -o "$APK_NAME" "https://git.nya.shirkneko.top:20003/shirkneko/SukiSU/releases/download/manager-ci/$APK_NAME"
-          echo "85a42c5eed603fe513a79c8646320444b0c236a052493ddffea752b383f9415  $APK_NAME" | sha256sum -c -
+          echo "85a42c5eed603fe513a79c8646320444b0c236a052493ddfffea752b383f9415  $APK_NAME" | sha256sum -c -
           cp "$APK_NAME" ./AnyKernel3/
 
       - name: Set zip Suffix
