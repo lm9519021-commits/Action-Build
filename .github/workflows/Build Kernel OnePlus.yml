@@ -1493,6 +1493,24 @@ jobs:
             cp "$image_path" kernel_workspace/kernel_platform/out/Final-Image-Find/Image
           fi
 
+          mkdir -p kernel_symbols
+          cp "$image_path" kernel_symbols/Image.orig
+          for f in vmlinux Module.symvers vmlinux.symvers System.map .config; do
+            found=""
+            for base in "./kernel_workspace/kernel_platform/common/out" "./kernel_workspace/kernel_platform/out"; do
+              if [ -d "$base" ]; then
+                found=$(find "$base" -type f -name "$f" | head -n 1)
+                if [ -n "$found" ]; then break; fi
+              fi
+            done
+            if [ -n "$found" ]; then
+              cp "$found" "kernel_symbols/$f"
+              echo "Archived $f from $found"
+            else
+              echo "WARN: $f not found"
+            fi
+          done
+
       - name: Apply KPX and Replace Image
         if: ${{ github.event.inputs.KPM != 'N/A' }}
         run: |
@@ -1502,9 +1520,10 @@ jobs:
           OUT_DIR="${GITHUB_WORKSPACE}/kernel_workspace/kernel_platform/out/Final-Image-Find"
           cd "${OUT_DIR}"
           if [ "${{ github.event.inputs.KPM }}" = "KPM" ]; then
-            cp "${KPM_DIR}/patch_linux" .
-            chmod +x patch_linux
-            ./patch_linux
+            ls -l "${KPM_DIR}/kpimg" "${KPM_DIR}/kptools-linux"
+            cp "${KPM_DIR}/kptools-linux" "${KPM_DIR}/kpimg" .
+            chmod +x ./kptools-linux
+            ./kptools-linux -p -i ./Image -k ./kpimg -o ./oImage
           else
             cp "${KPN_DIR}/kptools-linux" "${KPN_DIR}/kpimg-linux" .
             chmod +x ./kptools-linux
@@ -1512,6 +1531,9 @@ jobs:
           fi
           mv -f oImage Image
           cp Image "${GITHUB_WORKSPACE}/AnyKernel3/Image"
+          if [ -d "${GITHUB_WORKSPACE}/kernel_symbols" ]; then
+            cp Image "${GITHUB_WORKSPACE}/kernel_symbols/Image.kpm"
+          fi
 
       - name: Download Latest SUSFS Module from CI
         if: ${{ github.event.inputs.SUSFS_CI == 'CI' && github.event.inputs.SUSFS_META != '-1' }}
@@ -1573,6 +1595,13 @@ jobs:
         with:
           name: AnyKernel3_SukiSUNova_${{ env.KSUVER }}_${{ steps.extract_info.outputs.value }}(${{ env.CKERNEL_VERSION }})${{ steps.suffix.outputs.value }}
           path: ./AnyKernel3/*
+
+      - name: Upload Kernel Symbols
+        uses: actions/upload-artifact@v7
+        with:
+          name: Kernel_Symbols_SukiSUNova_${{ env.KSUVER }}
+          path: ./kernel_symbols/*
+          if-no-files-found: warn
 
       - name: Extract and Process ZRAM Module
         if: startsWith(github.event.inputs.ZRAM, '1/')
